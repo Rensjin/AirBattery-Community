@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">AirBattery Community</h1>
 <p align="center">Battery levels for your Mac, phone, watch and peripherals — in the menu bar and on your desktop.</p>
-<p align="center"><a href="https://airbattery-community.sullivanren8.chatgpt.site/"><b>Project homepage</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>Download</b></a> · <a href="./README_zh.md">简体中文</a> · <a href="https://github.com/lihaoyun6/AirBattery">Upstream project</a></p>
+<p align="center"><a href="https://rensjin.github.io/AirBattery-Community/"><b>Project homepage</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>Download</b></a> · <a href="./README_zh.md">简体中文</a> · <a href="https://github.com/lihaoyun6/AirBattery">Upstream project</a></p>
 <p align="center">1.7.9 community test build · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
 
 ## See the community edition
@@ -13,7 +13,7 @@
 <tr><td valign="top"><img src="./img/screenshots/menu.png" width="350" alt="Community device menu, personal names blurred"></td><td valign="top"><img src="./img/screenshots/widget.png" width="350" alt="Community desktop widget, personal names blurred"></td></tr>
 </table>
 
-Captured from the installed 1.7.9 community build. Personal names are blurred. System glass appearance varies with the desktop and system state.
+Screen-region captures of the installed 1.7.9 build include the real desktop behind the glass. Personal names are blurred. System glass appearance varies with the desktop and system state.
 
 ## What changed
 
@@ -32,7 +32,7 @@ Captured from the installed 1.7.9 community build. Personal names are blurred. S
 
 Each format contains the full app; choose one. Move AirBattery to Applications and open it. Allow Bluetooth access when needed, then add the battery widget through the system widget gallery. For more devices, use the large list or add a widget filtered to a specific device.
 
-Validated only on **Apple Silicon with macOS 27.2+**. Packages are ad-hoc signed and not notarized. Widget transparency uses an internal system API and may need adaptation after OS updates. The project homepage currently retains private access and requires an authorized account.
+Validated only on **Apple Silicon with macOS 27.2+**. Packages are ad-hoc signed and not notarized. Widget transparency uses an internal system API and may need adaptation after OS updates. The project homepage is hosted on GitHub Pages and does not require ChatGPT sign-in.
 
 ## When Apple Watch readings stop updating
 

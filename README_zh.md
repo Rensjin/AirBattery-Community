@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">AirBattery Community</h1>
 <p align="center">在菜单栏和桌面，集中查看 Mac、手机、手表与外设电量。</p>
-<p align="center"><a href="https://airbattery-community.sullivanren8.chatgpt.site/"><b>项目主页</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>下载安装</b></a> · <a href="./README.md">English</a> · <a href="https://github.com/lihaoyun6/AirBattery">原作者项目</a></p>
+<p align="center"><a href="https://rensjin.github.io/AirBattery-Community/"><b>项目主页</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>下载安装</b></a> · <a href="./README.md">English</a> · <a href="https://github.com/lihaoyun6/AirBattery">原作者项目</a></p>
 <p align="center">1.7.9 社区测试版 · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
 
 ## 看看修改版
@@ -13,7 +13,7 @@
 <tr><td valign="top"><img src="./img/screenshots/menu.png" width="350" alt="修改版菜单实机截图，个人名字已模糊"></td><td valign="top"><img src="./img/screenshots/widget.png" width="350" alt="修改版小组件实机截图，个人名字已模糊"></td></tr>
 </table>
 
-截图摄于本机 1.7.9 修改版，个人名字已模糊。菜单与小组件采用系统玻璃效果，外观会随桌面和系统状态变化。
+截图摄于本机 1.7.9 修改版，包含透出的真实桌面背景，个人名字已模糊。菜单与小组件采用系统玻璃效果，外观会随桌面和系统状态变化。
 
 ## 我们改了什么
 
@@ -32,7 +32,7 @@
 
 三种格式均为完整应用，选一种即可。将 AirBattery 放入“应用程序”，打开后按需允许蓝牙访问；桌面右键选择“编辑小组件”添加电量组件。设备更多时，可使用大号列表，或再添加一个指定设备组件。
 
-当前安装包仅在 **Apple Silicon、macOS 27.2+** 验证，采用临时签名、未经 Apple 公证。Widget 透明背景依赖内部系统接口，系统升级可能需要重新适配。项目主页当前保留私有访问设置，需要有权限的账号登录。
+当前安装包仅在 **Apple Silicon、macOS 27.2+** 验证，采用临时签名、未经 Apple 公证。Widget 透明背景依赖内部系统接口，系统升级可能需要重新适配。项目主页由 GitHub Pages 托管，无需登录 ChatGPT。
 
 ## Apple Watch 为什么偶尔不更新？
 
