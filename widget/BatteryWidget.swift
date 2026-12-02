@@ -179,7 +179,7 @@ struct BatteryList: View {
                         let device = devices[index]
                         DeviceBatteryIcon(device: device)
                         Text(device.deviceName).lineLimit(1).truncationMode(.middle)
-                        if date.timeIntervalSince1970 - device.lastUpdate > 600 {
+                        if date.timeIntervalSince1970 - device.lastUpdate > (device.deviceType == "Watch" ? 120 : 600) {
                             Image(systemName: "clock.badge.exclamationmark").foregroundColor(.secondary)
                                 .accessibilityLabel("电量信息已过期")
                         }

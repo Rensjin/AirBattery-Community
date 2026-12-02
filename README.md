@@ -1,98 +1,89 @@
-#
 <p align="center">
-<img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="200" height="200" />
+  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="88" height="88" alt="AirBattery">
+</p>
 <h1 align="center">AirBattery Community</h1>
-<h3 align="center">Get battery usage of all devices on Mac and show them on the Dock / StatusBar / Widgets!<br><a href="./README_zh.md">[中文版本]</a><br><a href="https://lihaoyun6.github.io/airbattery/">[Upstream Homepage]</a></h3>
-</p>
+<p align="center">Battery levels for your Mac, phone, watch and peripherals — in the menu bar and on your desktop.</p>
+<p align="center"><a href="https://airbattery-community.sullivanren8.chatgpt.site/"><b>Project homepage</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>Download</b></a> · <a href="./README_zh.md">简体中文</a> · <a href="https://github.com/lihaoyun6/AirBattery">Upstream project</a></p>
+<p align="center">1.7.9 community test build · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
 
-## About this community edition
+## See the community edition
 
-An independent community edition based on [lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery), distributed under [AGPL-3.0](./LICENSE). Upstream copyright and commit history are retained. This edition is not officially affiliated with the original author.
-
-Community modifications: **2026-11-28 – 2026-12-02**.
-
-Current version: **1.7.8**. Changes include transparent desktop widgets, a glass device menu, shared device snapshots, additional system keyboard/mouse battery readings, and a dedicated Duo icon. Apple Watch readings require access to its paired iPhone.
-
-This package is validated only on **Apple Silicon with macOS 27.2+**, is ad-hoc signed, and is not notarized by Apple. Widget transparency uses an internal WidgetKit API and may require adaptation after system updates. See the [build script](./scripts/build-blur-experiment.sh) and [change notes](./docs).
-
-## Upstream feature screenshots
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./img/preview_dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="./img/preview.png">
-  <img alt="AirBattery Screenshots" src="./img/preview.png" width="840"/>
-</picture>
-</p>
-
-## Installation and Usage
-### System Requirements:
-- This community test package: Apple Silicon, macOS 27.2 or later
-
-### Installation:
-Download a DMG, ZIP, or tar.gz from this repository’s [Releases](../../releases/latest). Each format contains the complete application; choose one. Corresponding source archives are available through GitHub’s Source code downloads.
-
-### Usage:
-- After AirBattery is started, it will be displayed on both the Dock and the status bar by default, or only one of them (can be configured)
-
-- AirBattery will automatically search for all devices supported by the **"Nearbility Engine"** without manual configuration.
-- Click the Dock icon / status bar icon, or add a widget to view the battery usage of your devices.
-- You can also use the **"Nearcast"** feature to check the battery usage of other Macs and their peripherals in the LAN at any time.
-- You can also change the status bar icon to a real-time battery icon in preferences, just like the one that comes with the system.
-- If necessary, you can hide certain devices in the Dock menu or status bar menu, and unhide them at any time.
-
-## Q&A
-**1. Why is my iPhone / iPad / Apple Watch not showing up?**
-> Please make sure the iPhone / iPad has trusted this Mac ***(and connected the Mac with a data cable at least once while AirBattery is running to pair)***. Then just make sure it is on the same LAN as the Mac.
-
-**2. Does my Apple Watch need to be pre-connected?**
-> No, when AirBattery detects a paired iPhone via WiFi or USB, it will automatically read the battery data of the Apple Watch paired with it **(iPhone discovered via Bluetooth does not support reading the watch battery!)**
-
-**3. Why do some device name have a ⚠️ symbol?**
-> If this symbol appears, it means that the device has not updated its battery information for more than ten minutes, and may be offline or turned off.
-
-**4. My iPhone is not connected to WiFi, can I get the battery info?**
-> Please install AirBattery v1.1.2 or higher, enable the **`iPhone / iPad(Cellular) over BT`** in the preferences, and keep the device's Bluetooth turned on ***(Only supports iPhone or cellular iPad!)***
-
-**5. Why does AirBattery need Bluetooth permission?**
-> AirBattery needs Bluetooth to capture packets from peripheral devices in order to parse their battery information.
-
-## Support this community edition / 支持社区修改版
-
-<p>自愿支持社区修改版维护，补一补 token 钱。<br>
-Voluntarily support maintenance of this community edition and help cover token costs.</p>
-<p>收款人为社区修改版维护者，非原作者；支持完全自愿，不影响免费下载和使用。<br>
-Payments go to the community-edition maintainer, not the original author. Support is optional; downloading and using the software remain free.</p>
 <table>
-  <tr><th>微信支付 / WeChat Pay</th><th>支付宝 / Alipay</th></tr>
-  <tr>
-    <td><img src="./img/support/wechat.png" alt="微信收款码 / WeChat Pay support QR code" width="240"></td>
-    <td><img src="./img/support/alipay.png" alt="支付宝收款码 / Alipay support QR code" width="240"></td>
-  </tr>
+<tr><th>菜单栏设备面板 / Device menu</th><th>桌面小组件 / Desktop widget</th></tr>
+<tr><td valign="top"><img src="./img/screenshots/menu.png" width="350" alt="Community device menu, personal names blurred"></td><td valign="top"><img src="./img/screenshots/widget.png" width="350" alt="Community desktop widget, personal names blurred"></td></tr>
 </table>
 
-## 开发备注 / Development credit
+Captured from the installed 1.7.9 community build. Personal names are blurred. System glass appearance varies with the desktop and system state.
+
+## What changed
+
+| Improvement | What you see |
+| --- | --- |
+| Glass device menu | Aligned names, charging status and battery readings; per-device action menus |
+| Desktop widgets | Added through the system widget gallery; lists, rings and device filters; 6–8 adaptive rows in the large list |
+| Shared snapshots | Loopback-only synchronization avoids failed writes into the widget sandbox |
+| Peripheral readings | Additional macOS keyboard/mouse power data alongside existing BLE and device-specific paths |
+| Apple Watch reliability | Independent polling, bounded retries, USB preference and deduplication; timestamped cached readings while disconnected |
+| Duo icon | A closed-device silhouette based on the official front view |
+
+## Download and get started
+
+**[Download DMG](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.tar.gz) · [All releases and source](https://github.com/Rensjin/AirBattery-Community/releases)
+
+Each format contains the full app; choose one. Move AirBattery to Applications and open it. Allow Bluetooth access when needed, then add the battery widget through the system widget gallery. For more devices, use the large list or add a widget filtered to a specific device.
+
+Validated only on **Apple Silicon with macOS 27.2+**. Packages are ad-hoc signed and not notarized. Widget transparency uses an internal system API and may need adaptation after OS updates. The project homepage currently retains private access and requires an authorized account.
+
+## When Apple Watch readings stop updating
+
+Watch readings come through the paired iPhone’s companion service. The phone must trust this Mac, have been paired over USB at least once, and be reachable over USB or Wi-Fi. Bluetooth-only phone discovery does not provide Watch readings.
+
+1. Connect and unlock the paired iPhone; keep the powered-on Watch nearby.
+2. Open the device menu and click Refresh.
+3. During disconnection, the app keeps the **last-known reading**, with its original timestamp. After two minutes, the menu marks it as an older reading. Cache retention is six hours, while longer user-configured offline retention remains respected.
+
+Version 1.7.9 separates Watch polling from the phone battery refresh gate and adds timeouts and retries. New battery data still requires a reachable iPhone. Reading from the paired Watch was verified again after reconnecting locally.
+
+## Compatibility and building
+
+| Device | Requirement |
+| --- | --- |
+| Mac battery | System power information |
+| AirPods | Available broadcasts and existing device adapters |
+| Third-party keyboards and mice | Battery data exposed to macOS or a supported service; brand-wide support is not guaranteed |
+| iPhone / iPad | Trusted Mac and a reachable USB/network connection |
+| Apple Watch | A reachable paired iPhone; not independent scanning of nearby watches |
+
+[Compatibility notes](./docs/device-compatibility.md) · [Watch reliability changes](./docs/watch-reliability-1.7.9.md) · [Change notes](./docs)
+
+```bash
+# Full Xcode is required; builds the current transparent-widget test version.
+bash scripts/build-blur-experiment.sh
+
+# Widget type checks and device-data regressions.
+bash scripts/check-widget.sh --data
+```
+
+## Support community maintenance
+
+自愿支持社区修改版维护，补一补 token 钱。
+Voluntarily support maintenance of this community edition and help cover token costs.
+
+收款人为社区修改版维护者，非原作者；支持完全自愿，不影响免费下载和使用。
+Payments go to the community maintainer, not the original author. Support is optional; downloads and use remain free.
+
+<table>
+<tr><th>微信支付 / WeChat Pay</th><th>支付宝 / Alipay</th></tr>
+<tr><td><img src="./img/support/wechat.png" width="200" alt="微信收款码 / WeChat Pay"></td><td><img src="./img/support/alipay.png" width="200" alt="支付宝收款码 / Alipay"></td></tr>
+</table>
+
+## Attribution and development credit
+
+Based on [lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery). This is an independent community edition, with no official affiliation to the original author. Upstream copyright, commit history and the [AGPL-3.0 license](./LICENSE) are retained. Community modifications: November 28 – December 2, 2026.
 
 此修改版项目由 Codex 完成，使用模型为 GPT6.1 Sol。<br>
 This modified project was completed with Codex using GPT6.1 Sol.
 
-以上开发备注由社区修改版维护者提供；原作版权及贡献归原作者和各贡献者所有。<br>
-This development credit is provided by the community-edition maintainer. Copyright and credit for the original project remain with its author and contributors.
+The development credit above is supplied by the community maintainer. Credit for the original project and dependencies remains with their authors.
 
-原作者项目 / Original upstream project: [lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery).<br>
-本仓库为独立社区修改版，与原作者无官方关联。<br>
-This repository is an independent community edition and is not officially affiliated with the original author.
-
-
-
-## Thanks
-[libimobiledevice](https://github.com/libimobiledevice/libimobiledevice) @libimobiledevice
-> AirBattery uses executable files and runtime libraries compiled from libimobiledevice based on version `73b6fd1`. Feel free to compile and replace them if in doubt.
-
-[comptest](https://gist.github.com/nikias/ebc6e975dc908f3741af0f789c5b1088) @nikias
-> AirBattery uses executable files compiled based on this source code. Feel free to compile and replace them if in doubt.
-
-[MultipeerKit](https://github.com/insidegui/MultipeerKit) @insidegui
-> AirBattery uses MultipeerKit for symmetric multi-end communication within the LAN
-
-[ChatGPT](https://chat.openai.com) @OpenAI
-> Some of the code in this project is generated or refactored by ChatGPT.
+Thanks to [libimobiledevice](https://github.com/libimobiledevice/libimobiledevice), [comptest / Nikias Bassen](https://gist.github.com/nikias/ebc6e975dc908f3741af0f789c5b1088), [MultipeerKit](https://github.com/insidegui/MultipeerKit), and the upstream contributors. Dependency licenses and attribution remain in the repository.

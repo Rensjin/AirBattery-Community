@@ -44,7 +44,7 @@ xcodebuild -project AirBattery.xcodeproj -scheme AirBattery -configuration Relea
     -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
     -onlyUsePackageVersionsFromResolvedFile \
     ARCHS=arm64 MACOSX_DEPLOYMENT_TARGET=27.2 \
-    CURRENT_PROJECT_VERSION=1782 MARKETING_VERSION=1.7.8 \
+    CURRENT_PROJECT_VERSION=1792 MARKETING_VERSION=1.7.9 \
     SWIFT_INCLUDE_PATHS="$PWD/build/experimental-widgetkit" \
     SWIFT_ACTIVE_COMPILATION_CONDITIONS="AIRBATTERY_PRIVATE_BACKGROUND AIRBATTERY_LOCAL_BUILD" \
     SWIFT_ENABLE_EXPLICIT_MODULES=NO CLANG_ENABLE_EXPLICIT_MODULES=NO \
@@ -60,8 +60,8 @@ if [[ -d "$app/Contents/Library/LoginItems/AirBatteryHelper.app" ]]; then
     codesign --force --sign - --entitlements AirBattery/AirBattery.entitlements "$app"
 fi
 codesign --verify --deep --strict --verbose=2 "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$PWD/build/AirBattery-1.7.8.zip"
-echo "Experiment: $PWD/build/AirBattery-1.7.8.zip"
+ditto -c -k --sequesterRsrc --keepParent "$app" "$PWD/build/AirBattery-1.7.9.zip"
+echo "Experiment: $PWD/build/AirBattery-1.7.9.zip"
 
 # Keep developer products out of the user-facing app search registry.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" >/dev/null 2>&1 || true

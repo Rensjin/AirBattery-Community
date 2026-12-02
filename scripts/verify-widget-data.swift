@@ -14,6 +14,51 @@ struct DataSmoke {
         precondition(merged.count == 4, "Lost an AirPods side or remote Mac battery")
         precondition(merged.first?.batteryLevel == 70, "Did not prefer the newer reading")
         print("Regression checks passed: AirPods sides, multiple Macs, newest reading")
+        let watchOutput = """
+        Checking watch watch-incomplete
+        DeviceName: Incomplete Watch
+        ProductType: Watch8,1
+        Checking watch watch-valid
+        DeviceName: Test Watch
+        ProductType: Watch8,1
+        BatteryCurrentCapacity: 48
+        BatteryIsCharging: 0
+        """
+        let parsed = CompanionWatchParser.devices(in: watchOutput, parent: "Test iPhone", now: 1000)
+        precondition(parsed.count == 1 && parsed[0].deviceID == "watch-valid", "Mixed fields from separate watches")
+        precondition(parsed[0].batteryLevel == 48 && parsed[0].isCharging == 0)
+        precondition(CompanionWatchParser.devices(in: watchOutput.replacingOccurrences(of: ": 48", with: ": 148"), parent: "Phone", now: 1000).isEmpty)
+        precondition(CompanionWatchPolicy.shouldPoll(now: 1016, lastAttempt: 1000, succeeded: false, interval: 60, force: false))
+        precondition(!CompanionWatchPolicy.shouldPoll(now: 1016, lastAttempt: 1000, succeeded: true, interval: 60, force: false))
+        precondition(!CompanionWatchPolicy.isRetained(parsed[0], now: 1000 + 21600))
+        let cache = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("watch-cache.json")
+        defer { try? FileManager.default.removeItem(at: cache.deletingLastPathComponent()) }
+        let phone = Device(deviceID: "test-phone", deviceType: "iPhone", deviceName: "Test iPhone",
+            batteryLevel: 80, isCharging: 0, lastUpdate: Date().timeIntervalSince1970)
+        AirBatteryModel.updateDevice(phone)
+        var attempts = 0
+        let reader = IDeviceBattery(commandRunner: { tool, arguments, timeout in
+            precondition(timeout > 0, "Unbounded companion tool call")
+            if tool == "idevice_id" { return arguments == ["-l"] ? "test-phone\n" : "test-phone\n" }
+            if tool == "comptest" { attempts += 1; return attempts == 1 ? nil : watchOutput }
+            fatalError("A fresh phone must not block Watch polling or be redundantly read")
+        }, cacheURL: cache)
+        reader.getIDeviceBattery()
+        precondition(attempts == 2, "Companion failure was not retried, or USB/network duplicated the scan")
+        precondition(AirBatteryModel.getByID("watch-valid")?.batteryLevel == 48, "Fresh phone suppressed Watch update")
+        let stored = try! JSONDecoder().decode([Device].self, from: Data(contentsOf: cache))
+        precondition(stored.count == 1 && stored[0].deviceID == "watch-valid", "Last-known Watch cache missing")
+        reader.getIDeviceBattery()
+        precondition(attempts == 2, "Successful Watch read was polled too frequently")
+        let failedReader = IDeviceBattery(commandRunner: { tool, arguments, _ in
+            if tool == "idevice_id" { return "test-phone" }
+            if tool == "comptest" { return nil }
+            fatalError("Fresh phone was redundantly queried during failure test")
+        }, cacheURL: cache)
+        failedReader.getIDeviceBattery()
+        precondition(AirBatteryModel.getByID("watch-valid")?.lastUpdate == stored[0].lastUpdate,
+            "Failed reads falsely refreshed the cached timestamp")
+        print("Watch regressions passed: independent polling, retry, transport deduplication, multi-Watch parsing and timestamped cache")
         let data = BatterySnapshot.devices()
         precondition(data.allSatisfy { $0.hasBattery && !$0.isHidden }, "Blank/hidden devices leaked into snapshot")
         let keys = data.map { BatterySnapshot.identity(of: $0) }

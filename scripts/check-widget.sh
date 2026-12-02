@@ -49,7 +49,7 @@ PY
         -module-cache-path "$PWD/build/toolchain/ModuleCache" \
         build/toolchain/WidgetHelpers.swift widget/BatteryWidget.swift widget/AppIntent.swift \
         AirBattery/BatteryInfo/AirBatteryModel.swift AirBattery/BatteryInfo/InternalBattery.swift \
-        AirBattery/Supports/Supports.swift scripts/verify-widget-data.swift \
+        AirBattery/Supports/Supports.swift AirBattery/BatteryInfo/IDeviceBattery.swift scripts/verify-widget-data.swift \
         -o build/toolchain/data-smoke
     build/toolchain/data-smoke
 fi

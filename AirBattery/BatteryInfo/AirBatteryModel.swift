@@ -105,7 +105,12 @@ class AirBatteryModel {
         let disappearTime = (ud.object(forKey: "disappearTime") ?? 20) as! Int
         let blackList = (ud.object(forKey: "blackList") ?? []) as! [String]
         let now = Double(Date().timeIntervalSince1970)
-        var list = (reverse ? Array(Devices.reversed()) : Devices).filter { (now - $0.lastUpdate < Double(disappearTime * 60)) }
+        var list = (reverse ? Array(Devices.reversed()) : Devices).filter {
+            // Companion connections can sleep. Keep a bounded last-known Watch
+            // reading without refreshing its timestamp or calling it live.
+            let lifetime = $0.deviceType == "Watch" ? max(Double(disappearTime * 60), 6 * 60 * 60) : Double(disappearTime * 60)
+            return now - $0.lastUpdate < lifetime
+        }
         if !noFilter { list = list.filter { !blackList.contains($0.deviceName) && !$0.isHidden } }
         var newList: [Device] = list.filter({ $0.parentName == thisMac })
         for d in list {

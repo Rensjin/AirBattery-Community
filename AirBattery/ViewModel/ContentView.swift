@@ -317,7 +317,7 @@ struct DeviceMenuPanel: View {
                     .foregroundColor(.secondary)
                 Spacer()
                 Button {
-                    IDeviceBattery.shared.scanDevices()
+                    IDeviceBattery.shared.refreshDevices()
                     MagicBattery.shared.scanDevices()
                     if nearCast { netcastService.refeshAll() }
                     reload()
@@ -373,7 +373,7 @@ struct DeviceMenuRow: View {
 
     private var status: String {
         let age = max(0, Int((Date().timeIntervalSince1970 - device.lastUpdate) / 60))
-        if age > 10 { return "\(age) 分钟前更新" }
+        if age > (device.deviceType == "Watch" ? 2 : 10) { return "上次读数 · \(age) 分钟前" }
         if device.isCharged { return "已充满" }
         if device.isCharging != 0 { return "正在充电" }
         if device.acPowered { return "电源已连接" }

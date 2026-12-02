@@ -1,98 +1,89 @@
-#
 <p align="center">
-<img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="200" height="200" />
+  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="88" height="88" alt="AirBattery">
+</p>
 <h1 align="center">AirBattery Community</h1>
-<h3 align="center">在 Mac 上获取你所有设备的电量信息并显示在Dock栏、状态栏上或小组件上!<br><a href="./README.md">[English Version]</a><br><a href="https://lihaoyun6.github.io/airbattery/">[原作者主页]</a></h3>
-</p>
+<p align="center">在菜单栏和桌面，集中查看 Mac、手机、手表与外设电量。</p>
+<p align="center"><a href="https://airbattery-community.sullivanren8.chatgpt.site/"><b>项目主页</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>下载安装</b></a> · <a href="./README.md">English</a> · <a href="https://github.com/lihaoyun6/AirBattery">原作者项目</a></p>
+<p align="center">1.7.9 社区测试版 · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
 
-## 社区修改版说明
+## 看看修改版
 
-基于 [lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery) 开发的独立社区修改版，遵循 [AGPL-3.0](./LICENSE)，保留上游版权和提交历史，与原作者无官方关联。
-
-社区修改日期：**2026-11-28 至 2026-12-02**。
-
-当前版本 **1.7.8**：透明桌面小组件、透明玻璃菜单、统一设备同步、系统键鼠电量补充及 Duo 专用图标。Apple Watch 电量需经已配对且可访问的 iPhone 读取。
-
-此分发包仅在 **Apple Silicon、macOS 27.2+** 验证，使用本机临时签名，未经 Apple 公证；桌面小组件透明效果依赖内部 WidgetKit 接口，系统更新后可能需要适配。构建方法见 [构建脚本](./scripts/build-blur-experiment.sh) 和 [修改记录](./docs)。
-
-## 上游功能截图
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./img/preview_dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="./img/preview.png">
-  <img alt="AirBattery Screenshots" src="./img/preview.png" width="840"/>
-</picture>
-</p>
-
-## 安装与使用
-### 系统版本要求:
-- 此社区测试包：Apple Silicon，macOS 27.2 或更高版本
-
-### 安装:
-从本仓库的 [Releases](../../releases/latest) 下载 DMG、ZIP 或 tar.gz，三种均为完整应用，选择一种即可。源代码可通过 GitHub 的 Source code 下载项获取。
-
-### 使用:
-- AirBattery 启动后默认同时显示在 Dock 栏和状态栏上, 也可以只显示其中之一.
-
-- 无需任何手动配置, AirBattery 启动后会自动搜索所有支持隔空电量获取的设备.
-- 您可以单击 Dock 图标 / 状态栏图标、或添加小组件查随时看周边设备的电量信息.
-- 利用 `Nearcast` 功能还可以随时查看局域网中属于你的其他 Mac 及其外设的电量.
-- 您还可以在偏好设置中将状态栏图标更改为实时电量显示, 就像系统自带图标的那样.
-- 如有需要, 可以在 Dock 栏菜单或状态栏菜单中隐藏某些设备, 亦可随时解除隐藏.
-
-## 常见问题
-**1. 为什么我的 iPhone / iPad / Apple Watch 没有显示出来?**
-> 请确保 iPhone / iPad 已信任此 Mac ***(且至少在 AirBattery 运行状态下使用数据线连接 Mac 一次以进行配对)***. 之后只需确保其与 Mac 处于同一局域网中即可.
-
-**2. 我的 Apple Watch 也需要进行预连接吗?**
-> 不需要, 一旦 AirBattery 通过 WiFi 或 USB 发现任何已配对的 iPhone, 将会自动读取与其配对的 Apple Watch 的电量信息 **(通过蓝牙发现的 iPhone 不支持读取手表电量!)**
-
-**3. 为什么某些设备名称前有一个⚠️符号?**
-> 出现这个符号, 说明此设备已经超过十分钟以上没有更新过电量信息, 可能已离线或关闭.
-
-**4. 我的 iPhone 没有连接到 WiFi, 可以读取电池信息吗?**
-> 请安装 AirBattery v1.1.2 或更高版本, 在设置面板中启用 `通过蓝牙发现 iPhone / iPad` 选项, 并保持设备蓝牙开启即可 ***(此功能仅支持 iPhone 或插卡版 iPad设备!)***
-
-**5. 为什么 AirBattery 需要使用蓝牙权限?**
-> AirBattery 需要使用蓝牙来获取周边设备的数据包以解析其电量信息.
-
-## 支持社区修改版 / Support this community edition
-
-<p>自愿支持社区修改版维护，补一补 token 钱。<br>
-Voluntarily support maintenance of this community edition and help cover token costs.</p>
-<p>收款人为社区修改版维护者，非原作者；支持完全自愿，不影响免费下载和使用。<br>
-Payments go to the community-edition maintainer, not the original author. Support is optional; downloading and using the software remain free.</p>
 <table>
-  <tr><th>微信支付 / WeChat Pay</th><th>支付宝 / Alipay</th></tr>
-  <tr>
-    <td><img src="./img/support/wechat.png" alt="微信收款码 / WeChat Pay support QR code" width="240"></td>
-    <td><img src="./img/support/alipay.png" alt="支付宝收款码 / Alipay support QR code" width="240"></td>
-  </tr>
+<tr><th>菜单栏设备面板 / Device menu</th><th>桌面小组件 / Desktop widget</th></tr>
+<tr><td valign="top"><img src="./img/screenshots/menu.png" width="350" alt="修改版菜单实机截图，个人名字已模糊"></td><td valign="top"><img src="./img/screenshots/widget.png" width="350" alt="修改版小组件实机截图，个人名字已模糊"></td></tr>
 </table>
 
-## 开发备注 / Development credit
+截图摄于本机 1.7.9 修改版，个人名字已模糊。菜单与小组件采用系统玻璃效果，外观会随桌面和系统状态变化。
 
-此修改版项目由 Codex 完成，使用模型为 GPT6.1 Sol。<br>
+## 我们改了什么
+
+| 改进 | 使用时的变化 |
+| --- | --- |
+| 透明玻璃菜单 | 设备名称、充电状态和电量稳定对齐；操作收进每行菜单 |
+| 桌面小组件 | 通过系统“添加小组件”使用；支持列表、圆环与指定设备，大号列表自动容纳 6–8 行 |
+| 同一份设备快照 | 主程序与小组件通过本机回环通信同步，避开跨沙盒文件写入失败 |
+| 更多外设电量 | 补充系统键鼠电源数据，并保留标准 BLE 与原有适配路径 |
+| Apple Watch 稳定性 | 独立轮询、限时重试、USB 优先与去重；断连时保留有时间标记的上次读数 |
+| Duo 图标 | 按官方闭合正面轮廓绘制，左直右圆、右上圆孔 |
+
+## 下载与开始使用
+
+**[下载 DMG](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.tar.gz) · [全部发布与源码](https://github.com/Rensjin/AirBattery-Community/releases)
+
+三种格式均为完整应用，选一种即可。将 AirBattery 放入“应用程序”，打开后按需允许蓝牙访问；桌面右键选择“编辑小组件”添加电量组件。设备更多时，可使用大号列表，或再添加一个指定设备组件。
+
+当前安装包仅在 **Apple Silicon、macOS 27.2+** 验证，采用临时签名、未经 Apple 公证。Widget 透明背景依赖内部系统接口，系统升级可能需要重新适配。项目主页当前保留私有访问设置，需要有权限的账号登录。
+
+## Apple Watch 为什么偶尔不更新？
+
+手表电量来自配对 iPhone 的代理服务。需要 iPhone 已信任此 Mac、至少通过数据线完成配对，并能通过 USB 或无线连接访问。仅通过蓝牙发现手机时，无法直接读取其配对手表。
+
+1. 先用数据线连接并解锁 iPhone，让手表保持开机且靠近手机。
+2. 打开菜单栏设备面板，点右上角刷新。
+3. 断连后显示的是**上次读数**，不会伪造实时电量。超过 2 分钟会标记更新时间，缓存最长按 6 小时保留（更长的离线保留设置仍受尊重）。
+
+1.7.9 将手表读取与手机电量刷新分开，并给工具调用加上超时和重试。iPhone 不可访问时仍无法获得新电量；本机恢复连接后已实测重新读到手表。
+
+## 兼容性与构建
+
+| 设备 | 条件 |
+| --- | --- |
+| Mac 内置电池 | 直接读取系统电源信息 |
+| AirPods | 取决于蓝牙广播与原有设备适配 |
+| 第三方键盘、鼠标 | 设备需向 macOS 或标准电池服务提供电量，不能保证所有厂商 |
+| iPhone / iPad | 已信任此 Mac，且 USB／网络可访问 |
+| Apple Watch | 经可访问的配对 iPhone 读取，不能独立扫描任意附近手表 |
+
+[设备兼容说明](./docs/device-compatibility.md) · [Watch 修复说明](./docs/watch-reliability-1.7.9.md) · [修改记录](./docs)
+
+```bash
+# 需要完整 Xcode；该脚本构建当前透明小组件测试版。
+bash scripts/build-blur-experiment.sh
+
+# 小组件类型检查与设备数据回归
+bash scripts/check-widget.sh --data
+```
+
+## 支持社区维护
+
+自愿支持社区修改版维护，补一补 token 钱。
+Voluntarily support maintenance of this community edition and help cover token costs.
+
+收款人为社区修改版维护者，非原作者；支持完全自愿，不影响免费下载和使用。
+Payments go to the community maintainer, not the original author. Support is optional; downloads and use remain free.
+
+<table>
+<tr><th>微信支付 / WeChat Pay</th><th>支付宝 / Alipay</th></tr>
+<tr><td><img src="./img/support/wechat.png" width="200" alt="微信收款码 / WeChat Pay"></td><td><img src="./img/support/alipay.png" width="200" alt="支付宝收款码 / Alipay"></td></tr>
+</table>
+
+## 来源与开发说明
+
+原作：[lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery)。本仓库是独立社区修改版，与原作者无官方关联；保留上游版权、提交历史和 [AGPL-3.0 许可证](./LICENSE)。修改日期：2026-11-28 至 2026-12-02。
+
+此修改版项目由 Codex 完成，使用模型为 GPT6.1 Sol。
 This modified project was completed with Codex using GPT6.1 Sol.
 
-以上开发备注由社区修改版维护者提供；原作版权及贡献归原作者和各贡献者所有。<br>
-This development credit is provided by the community-edition maintainer. Copyright and credit for the original project remain with its author and contributors.
+以上开发备注由维护者提供，原作及依赖库贡献归各自作者所有。
 
-原作者项目 / Original upstream project: [lihaoyun6/AirBattery](https://github.com/lihaoyun6/AirBattery).<br>
-本仓库为独立社区修改版，与原作者无官方关联。<br>
-This repository is an independent community edition and is not officially affiliated with the original author.
-
-
-
-## 致谢
-[libimobiledevice](https://github.com/libimobiledevice/libimobiledevice) @libimobiledevice
-> AirBattery 使用基于`73b6fd1`版本编译的 libimobiledevice 可执行文件及运行库. 如有疑虑可自行编译替换
-
-[comptest](https://gist.github.com/nikias/ebc6e975dc908f3741af0f789c5b1088) @nikias
-> AirBattery 使用基于此源代码编译的 comptest 可执行文件. 如有疑虑可自行编译替换
-
-[MultipeerKit](https://github.com/insidegui/MultipeerKit) @insidegui
-> AirBattery 使用 MultipeerKit 框架来进行局域网内的对称多端通信
-
-[ChatGPT](https://chat.openai.com) @OpenAI
-> 注: 本项目部分代码使用 ChatGPT 生成或重构整理
+感谢 [libimobiledevice](https://github.com/libimobiledevice/libimobiledevice)、[comptest / Nikias Bassen](https://gist.github.com/nikias/ebc6e975dc908f3741af0f789c5b1088)、[MultipeerKit](https://github.com/insidegui/MultipeerKit) 及原项目贡献者。项目内保留了相关许可与来源。
