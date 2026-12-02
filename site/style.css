@@ -183,5 +183,3 @@ footer .community {font-size:9px}
 .alternative-downloads b{font-size:13px;font-weight:400;color:var(--muted)}
 .release-action .format-note{font-size:10px;text-align:center}
 @media(max-width:600px){.alternative-downloads{max-width:none}}
-
-.real-captures{padding:48px 0}.real-captures>p{color:var(--muted,#5b6d85);margin:12px 0 24px}.capture-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.capture-grid figure{margin:0}.capture-grid img{display:block;width:100%;height:auto;border-radius:20px}.capture-grid figcaption{font-size:14px;color:var(--muted,#5b6d85);margin-top:12px;text-align:center}@media(max-width:640px){.capture-grid{grid-template-columns:1fr;gap:24px}.real-captures{padding:32px 0}}
