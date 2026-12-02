@@ -31,6 +31,23 @@ struct DataSmoke {
         precondition(AirBatteryModel.getByID(first.deviceID)?.deviceName == renamed.deviceName)
         precondition(AirBatteryModel.getAll().filter { $0.deviceName == first.deviceName }.count == 1)
         print("Device identity regressions passed: same names, renamed devices, transport formatting and stale updates")
+        let paired = Device(deviceID: "12345678-1234567890ABCDEF", deviceType: "iPhone",
+            deviceName: "Test Duo", deviceModel: "iPhone19,4", batteryLevel: 39, isCharging: 0, lastUpdate: now)
+        var bluetooth = paired
+        bluetooth.deviceID = "12345678-1234-1234-1234-1234567890AB"
+        precondition(AirBatteryModel.preferredCompanionReadings([paired, bluetooth]) == [paired])
+        var secondPhone = paired
+        secondPhone.deviceID = "22345678-1234567890ABCDEF"
+        precondition(AirBatteryModel.preferredCompanionReadings([paired, secondPhone, bluetooth]).count == 3)
+        var child = paired
+        child.deviceID = "test-companion-watch"
+        child.deviceType = "Watch"
+        child.deviceName = "Test companion Watch"
+        child.parentName = paired.deviceName
+        for device in [paired, secondPhone, bluetooth, child] { AirBatteryModel.updateDevice(device) }
+        precondition(AirBatteryModel.getAll().filter { $0.deviceID == child.deviceID }.count == 1)
+        precondition(AirBatteryModel.getByID(bluetooth.deviceID) != nil)
+        print("Companion regressions passed: paired preference, ambiguous identities, unique child")
         let watchOutput = """
         Checking watch watch-incomplete
         DeviceName: Incomplete Watch

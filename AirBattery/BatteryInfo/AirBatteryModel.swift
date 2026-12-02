@@ -130,7 +130,7 @@ class AirBatteryModel {
         return devices.filter({ blackList.contains($0.deviceName) })
     }
     
-    static func getAll(reverse: Bool = false, noFilter: Bool = false) -> [Device] {
+    static func getAll(reverse: Bool = false, noFilter: Bool = false, mergeCompanionTransports: Bool = true) -> [Device] {
         deviceLock.lock()
         defer { deviceLock.unlock() }
         let thisMac = ud.string(forKey: "deviceName")
@@ -144,19 +144,40 @@ class AirBatteryModel {
             return now - $0.lastUpdate < lifetime
         }
         if !noFilter { list = list.filter { !blackList.contains($0.deviceName) && !$0.isHidden } }
-        var newList: [Device] = list.filter({ $0.parentName == thisMac })
-        for d in list {
-            if d.parentName == "" && d.parentName != thisMac {
-                newList.append(d)
-                for sd in list.filter({ $0.parentName == d.deviceName }) {
-                    newList.append(sd)
-                }
-            }
+        if mergeCompanionTransports { list = preferredCompanionReadings(list) }
+        var ordered: [Device] = []
+        var emitted = Set<Device.Identity>()
+        func append(_ device: Device) {
+            if emitted.insert(device.identity).inserted { ordered.append(device) }
         }
-        for dd in list.filter({ !newList.contains($0) }) { newList.append(dd) }
-        return newList.filter({ !checkIfBlocked(name: $0.deviceName) })
+        for device in list where device.parentName == thisMac { append(device) }
+        for device in list where device.parentName.isEmpty && device.parentName != thisMac {
+            append(device)
+            for child in list where child.parentName == device.deviceName { append(child) }
+        }
+        for device in list { append(device) }
+        return ordered.filter { !checkIfBlocked(name: $0.deviceName) }
     }
-    
+
+    static func preferredCompanionReadings(_ devices: [Device]) -> [Device] {
+        let companionTypes: Set<String> = ["iPhone", "iPad", "iPod"]
+        func isPaired(_ device: Device) -> Bool {
+            let parts = device.deviceID.split(separator: "-")
+            return (device.deviceID.count == 40 && device.deviceID.allSatisfy { $0.isHexDigit })
+                || (parts.map(\.count) == [8, 16] && parts.allSatisfy { $0.allSatisfy { $0.isHexDigit } })
+        }
+        return devices.filter { candidate in
+            guard companionTypes.contains(candidate.deviceType), let model = candidate.deviceModel, !model.isEmpty,
+                  UUID(uuidString: candidate.deviceID) != nil else { return true }
+            let matches = devices.filter {
+                $0.deviceType == candidate.deviceType && $0.deviceModel == model && $0.deviceName == candidate.deviceName
+            }
+            // Preserve the Bluetooth record for when the paired reading expires.
+            return matches.filter(isPaired).count != 1
+                || matches.filter { UUID(uuidString: $0.deviceID) != nil }.count != 1
+        }
+    }
+
     static func getByName(_ name: String) -> Device? {
         for d in getAll(noFilter: true) { if d.deviceName == name { return d } }
         return nil
@@ -164,7 +185,7 @@ class AirBatteryModel {
     
     static func getByID(_ id: String, type: String = "") -> Device? {
         let identity = Device.identity(for: id, type: type)
-        return getAll(noFilter: true).first { $0.identity == identity }
+        return getAll(noFilter: true, mergeCompanionTransports: false).first { $0.identity == identity }
     }
     
     static func singleDeviceName() -> String {

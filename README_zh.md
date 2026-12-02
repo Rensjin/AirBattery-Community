@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="88" height="88" alt="AirBattery">
+  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="72" height="72" alt="AirBattery">
 </p>
 <h1 align="center">AirBattery Community</h1>
 <p align="center">在菜单栏和桌面，集中查看 Mac、手机、手表与外设电量。</p>
-<p align="center"><a href="https://rensjin.github.io/AirBattery-Community/"><b>项目主页</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>下载安装</b></a> · <a href="./README.md">English</a> · <a href="https://github.com/lihaoyun6/AirBattery">原作者项目</a></p>
-<p align="center">1.7.9 社区测试版 · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
+<p align="center"><a href="https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.dmg"><b>下载 1.7.11 DMG</b></a> · <a href="https://rensjin.github.io/AirBattery-Community/">项目主页</a> · <a href="./README.md">English</a></p>
+<p align="center">Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
+
+> **1.7.11 更新**　修复 iPhone 同时通过配对连接和蓝牙被发现时的重复显示，并让同一块 Apple Watch 只出现一次。
 
 ## 看看修改版
 
@@ -15,13 +17,16 @@
 
 截图摄于本机 1.7.9 修改版，包含透出的真实桌面背景，个人名字已模糊。菜单与小组件采用系统玻璃效果，外观会随桌面和系统状态变化。
 
-### 添加小组件
+<details>
+<summary>查看 macOS「添加小组件」界面</summary>
 
 <p align="center">
   <img src="./img/screenshots/widget-gallery.png" width="840" alt="macOS 小组件图库中的 AirBattery 小号、中号和大号预览">
 </p>
 
 在 macOS 小组件图库中搜索 AirBattery，选择需要的尺寸。
+
+</details>
 
 ## 我们改了什么
 
@@ -36,7 +41,7 @@
 
 ## 下载与开始使用
 
-**[下载 DMG](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.tar.gz) · [全部发布与源码](https://github.com/Rensjin/AirBattery-Community/releases)
+**[下载 DMG](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.tar.gz) · [标准背景版 DMG](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11-standard.dmg) · [发布说明与源码](https://github.com/Rensjin/AirBattery-Community/releases/tag/v1.7.11-community)
 
 三种格式均为完整应用，选一种即可。将 AirBattery 放入“应用程序”，打开后按需允许蓝牙访问；桌面右键选择“编辑小组件”添加电量组件。设备更多时，可使用大号列表，或再添加一个指定设备组件。
 

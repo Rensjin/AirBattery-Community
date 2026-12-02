@@ -1,27 +1,32 @@
 <p align="center">
-  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="88" height="88" alt="AirBattery">
+  <img src="./AirBattery/Assets.xcassets/AppIcon.appiconset/icon_128x128@2x.png" width="72" height="72" alt="AirBattery">
 </p>
 <h1 align="center">AirBattery Community</h1>
 <p align="center">Battery levels for your Mac, phone, watch and peripherals — in the menu bar and on your desktop.</p>
-<p align="center"><a href="https://rensjin.github.io/AirBattery-Community/"><b>Project homepage</b></a> · <a href="https://github.com/Rensjin/AirBattery-Community/releases/latest"><b>Download</b></a> · <a href="./README_zh.md">简体中文</a> · <a href="https://github.com/lihaoyun6/AirBattery">Upstream project</a></p>
-<p align="center">1.7.9 community test build · Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
+<p align="center"><a href="https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.dmg"><b>Download 1.7.11 DMG</b></a> · <a href="https://rensjin.github.io/AirBattery-Community/">Project homepage</a> · <a href="./README_zh.md">简体中文</a></p>
+<p align="center">Apple Silicon · macOS 27.2+ · AGPL-3.0</p>
+
+> **New in 1.7.11**　Fixes duplicate iPhones discovered over both a paired connection and Bluetooth, and keeps each Apple Watch row unique.
 
 ## See the community edition
 
 <table>
-<tr><th>菜单栏设备面板 / Device menu</th><th>桌面小组件 / Desktop widget</th></tr>
+<tr><th>Device menu</th><th>Desktop widget</th></tr>
 <tr><td valign="top"><img src="./img/screenshots/menu.png" width="350" alt="Community device menu, personal names blurred"></td><td valign="top"><img src="./img/screenshots/widget.png" width="350" alt="Community desktop widget, personal names blurred"></td></tr>
 </table>
 
 Screen-region captures of the installed 1.7.9 build include the real desktop behind the glass. Personal names are blurred. System glass appearance varies with the desktop and system state.
 
-### Add a widget
+<details>
+<summary>See the macOS widget gallery</summary>
 
 <p align="center">
   <img src="./img/screenshots/widget-gallery.png" width="840" alt="AirBattery in the macOS widget gallery, showing small, medium, and large previews">
 </p>
 
 Search for AirBattery in the macOS widget gallery and choose a size.
+
+</details>
 
 ## What changed
 
@@ -36,7 +41,7 @@ Search for AirBattery in the macOS widget gallery and choose a size.
 
 ## Download and get started
 
-**[Download DMG](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/latest/download/AirBattery-1.7.9.tar.gz) · [All releases and source](https://github.com/Rensjin/AirBattery-Community/releases)
+**[Download DMG](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.dmg)** · [ZIP](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.zip) · [tar.gz](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11.tar.gz) · [Standard-background DMG](https://github.com/Rensjin/AirBattery-Community/releases/download/v1.7.11-community/AirBattery-1.7.11-standard.dmg) · [Release notes and source](https://github.com/Rensjin/AirBattery-Community/releases/tag/v1.7.11-community)
 
 Each format contains the full app; choose one. Move AirBattery to Applications and open it. Allow Bluetooth access when needed, then add the battery widget through the system widget gallery. For more devices, use the large list or add a widget filtered to a specific device.
 
