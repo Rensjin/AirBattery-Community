@@ -94,7 +94,7 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     @AppStorage("twsMerge") var twsMerge = 5
     
     var centralManager: CBCentralManager!
-    var peripherals: [CBPeripheral?] = []
+    var peripherals: [CBPeripheral] = []
     var otherAppleDevices: [String] = []
     var bleDevicesLevel: [String:UInt8] = [:]
     var bleDevicesVendor: [String:String] = [:]
@@ -141,22 +141,45 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         peripheral.delegate = self
-        peripheral.discoverServices(nil)
+        peripheral.discoverServices([CBUUID(string: "180F"), CBUUID(string: "180A")])
     }
     
+    private func requestBattery(_ peripheral: CBPeripheral) {
+        guard !peripherals.contains(where: { $0.identifier == peripheral.identifier }) else { return }
+        peripherals.append(peripheral)
+        centralManager.connect(peripheral, options: nil)
+        // Release our GATT session even when a device never answers.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            guard let self, self.peripherals.contains(where: { $0.identifier == peripheral.identifier }) else { return }
+            self.centralManager.cancelPeripheralConnection(peripheral)
+            self.peripherals.removeAll { $0.identifier == peripheral.identifier }
+        }
+    }
+
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        peripherals.removeAll { $0.identifier == peripheral.identifier }
+    }
+
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        peripherals.removeAll { $0.identifier == peripheral.identifier }
+    }
+
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String : Any], rssi RSSI: NSNumber) {
         var get = false
         let now = Double(Date().timeIntervalSince1970)
         if let deviceName = peripheral.name{
             if AirBatteryModel.checkIfBlocked(name: deviceName) { return }
-            if let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data, data.count > 0 {
-                if data[0] != 76 {
-                    //获取非Apple的普通BLE设备数据
-                    if readBLEDevice {
-                        if let device = AirBatteryModel.getByName(deviceName) {
-                            if now - device.lastUpdate > Double(60 * updateInterval) { get = true } } else { get = true }
-                    }
-                } else {
+            // Battery Service advertising does not require manufacturer data.
+            let manufacturer = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data
+            let isApple = manufacturer?.prefix(2).elementsEqual([0x4c, 0x00]) == true
+            let connectable = (advertisementData[CBAdvertisementDataIsConnectable] as? NSNumber)?.boolValue != false
+            if readBLEDevice && !isApple && connectable {
+                get = AirBatteryModel.getByName(deviceName).map {
+                    now - $0.lastUpdate > Double(60 * updateInterval)
+                } ?? true
+            }
+            if let data = manufacturer, !data.isEmpty {
+                if isApple {
                     if data.count > 2 {
                         //获取ios个人热点广播数据
                         if [16, 12].contains(data[2]) && !otherAppleDevices.contains(deviceName) && ideviceOverBLE {
@@ -171,8 +194,7 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             }
         }
         if get {
-            self.peripherals.append(peripheral)
-            self.centralManager.connect(peripheral, options: nil)
+            requestBattery(peripheral)
         }
     }
     
@@ -181,7 +203,10 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         //let blockedItems = (ud.object(forKey: "blockedDevices") as? [String]) ?? [String]()
         //if blockedItems.contains(name) && !whitelistMode { return }
         //if !blockedItems.contains(name) && whitelistMode { return }
-        guard let services = peripheral.services else { return }
+        guard error == nil, let services = peripheral.services else {
+            centralManager.cancelPeripheralConnection(peripheral)
+            return
+        }
         for service in services {
             peripheral.discoverCharacteristics(nil, for: service)
         }
@@ -192,17 +217,19 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         //let blockedItems = (ud.object(forKey: "blockedDevices") as? [String]) ?? [String]()
         //if blockedItems.contains(name) && !whitelistMode { return }
         //if !blockedItems.contains(name) && whitelistMode { return }
-        guard let characteristics = service.characteristics else { return }
-        var clear = true
+        guard error == nil, let characteristics = service.characteristics else { return }
         if service.uuid == CBUUID(string: "180F") || service.uuid == CBUUID(string: "180A") {
             for characteristic in characteristics {
                 if characteristic.uuid == CBUUID(string: "2A19") || characteristic.uuid == CBUUID(string: "2A24") || characteristic.uuid == CBUUID(string: "2A29") {
-                    clear = false
-                    peripheral.readValue(for: characteristic)
+                    if characteristic.properties.contains(.read) {
+                        peripheral.readValue(for: characteristic)
+                    } else if characteristic.properties.contains(.notify) {
+                        peripheral.setNotifyValue(true, for: characteristic)
+                    }
                 }
             }
         }
-        if clear { if let index = self.peripherals.firstIndex(of: peripheral) { self.peripherals.remove(at: index) } }
+
         
     }
     
@@ -213,17 +240,14 @@ class BLEBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         //if blockedItems.contains(name) && !whitelistMode { return }
         //if !blockedItems.contains(name) && whitelistMode { return }
         
+        guard error == nil else { return }
         if characteristic.uuid == CBUUID(string: "2A19"){
-            if let data = characteristic.value, let deviceName = peripheral.name {
+            if let data = characteristic.value, data.count == 1, let deviceName = peripheral.name {
                 let now = Date().timeIntervalSince1970
                 let level = Int(data[0])
                 if level > 100 { return }
-                var charging = 0
-                //if let lastLevel = bleDevicesLevel[deviceName], cStatusOfBLE {
-                if let lastLevel = bleDevicesLevel[deviceName] {
-                    if level > lastLevel { charging = 1 }
-                    //if level < lastLevel { charging = 0 }
-                }
+                // Standard Battery Level carries no charging-state bit.
+                let charging = 0
                 bleDevicesLevel[deviceName] = data[0]
                 if var device = AirBatteryModel.getByName(deviceName) {
                     device.deviceID = peripheral.identifier.uuidString

@@ -88,3 +88,9 @@ fastlane/test_output
 # https://github.com/johnno1962/injectionforxcode
 
 iOSInjectionProject/
+
+# Separate private Sites checkout and machine-local files
+website/
+.DS_Store
+.env
+.env.*

@@ -10,6 +10,8 @@ import WidgetKit
 import UserNotifications
 import IOBluetooth
 import Sparkle
+import ServiceManagement
+import Network
 
 let fd = FileManager.default
 let ud = UserDefaults.standard
@@ -20,7 +22,7 @@ var netcastService: MultipeerService = MultipeerService(serviceType: "airbattery
 let ncFolder = fd.urls(for: .libraryDirectory, in: .userDomainMask).first!.appendingPathComponent("Containers/\(AirBatteryModel.key)/Data/Documents/NearcastData")
 let systemUUID = getMacDeviceUUID()
 var dockWindow = AutoHideWindow()
-var menuPopover = NSPopover()
+var menuPopover = BatteryMenuPresenter()
 let bleBattery = BLEBattery()
 let btdBattery = BTDBattery()
 var updateDelay = 1
@@ -33,7 +35,11 @@ struct AirBatteryApp: App {
     init() {
         // If you want to start the updater manually, pass false to startingUpdater and call .startUpdater() later
         // This is where you can also pass an updater delegate if you need one
+#if AIRBATTERY_LOCAL_BUILD
+        updaterController = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+#else
         updaterController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+#endif
         registerNotificationCategory()
     }
     
@@ -222,7 +228,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         
         startTime = Date()
         nc.addObserver(self, selector: #selector(onDisplayWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
-        IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(deviceIsConnected(notification:fromDevice:)))
+        // IOBluetooth may wait for CoreBluetooth initialization. Keep the main
+        // run loop available so startup and widget synchronization can proceed.
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self else { return }
+            IOBluetoothDevice.register(forConnectNotifications: self, selector: #selector(self.deviceIsConnected(notification:fromDevice:)))
+        }
         NSAppleEventManager.shared().setEventHandler(self, andSelector: #selector(handleURLEvent(_:replyEvent:)), forEventClass: AEEventClass(kInternetEventClass), andEventID: AEEventID(kAEGetURL))
         //if let window = NSApplication.shared.windows.first { window.close() }
         launchAtLogin = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "com.lihaoyun6.AirBatteryHelper" }
@@ -236,6 +247,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         }
         UNUserNotificationCenter.current().delegate = self
         
+        WidgetSnapshotServer.shared.start()
         bleBattery.startScan()
         btdBattery.startScan()
         MagicBattery.shared.startScan()
@@ -381,14 +393,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }*/
     
     @objc func togglePopover(_ sender: Any?) {
+        if menuPopover.isShown { menuPopover.performClose(nil); return }
         if let button = statusBarItem.button, !menuPopover.isShown {
             var allDevices = AirBatteryModel.getAll()
             let ibStatus = InternalBattery.status
             if ibStatus.hasBattery { allDevices.insert(ib2ab(ibStatus), at: 0) }
             let contentView = NSHostingController(rootView: popover(fromDock: false, allDevice: allDevices))
-            menuPopover.setValue(true, forKeyPath: "shouldHideAnchor")
             menuPopover.contentViewController = contentView
-            menuPopover.behavior = .transient
             var bound = button.bounds
             if getMenuBarHeight() == 24.0 { bound.origin.y -= 6 }
             menuPopover.show(relativeTo: bound, of: button, preferredEdge: .minY)
@@ -405,6 +416,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
                 case "writedata" :
                     print("Writing data to disk...")
                     AirBatteryModel.writeData()
+                case "devices" :
+                    togglePopover(nil)
                 case "reloadwingets" :
                     print("Reloading all widgets...")
                     AirBatteryModel.writeData()
@@ -537,4 +550,151 @@ func ensureLoginItem(enabled: Bool) -> Bool {
 
 func registerDefaults() {
     UserDefaults.standard.register(defaults: ["LaunchAtLogin": false])
+}
+
+// The main app owns the live device list. A loopback-only read endpoint avoids
+// writing into another process's sandbox, which modern macOS can deny.
+// A transparent host lets the system glass sample the desktop, without an
+// opaque NSPopover surface underneath. Keep the existing presenter call sites.
+final class BatteryMenuPresenter {
+    var contentViewController: NSViewController?
+    private var panel: BatteryMenuPanel?
+    private var localMonitor: Any?
+    private var globalMonitor: Any?
+    var isShown: Bool { panel?.isVisible == true }
+
+    func show(relativeTo rect: NSRect, of anchor: NSView, preferredEdge: NSRectEdge) {
+        guard let controller = contentViewController, let anchorWindow = anchor.window else { return }
+        performClose(nil)
+        let size = controller.view.fittingSize
+        let panel = BatteryMenuPanel(contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.title = "设备电量"
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .popUpMenu
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.transient, .moveToActiveSpace, .fullScreenAuxiliary]
+        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.closeMenu = { [weak self] in self?.performClose(nil) }
+        let host = controller.view
+        host.frame = NSRect(origin: .zero, size: size)
+        host.autoresizingMask = [.width, .height]
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView(frame: host.frame)
+            glass.style = .clear
+            glass.cornerRadius = 22
+            glass.tintColor = NSColor.black.withAlphaComponent(0.12)
+            glass.contentView = host
+            panel.contentView = glass
+        } else {
+            let blur = NSVisualEffectView(frame: host.frame)
+            blur.material = .hudWindow
+            blur.blendingMode = .behindWindow
+            blur.state = .active
+            blur.wantsLayer = true
+            blur.layer?.cornerRadius = 22
+            blur.layer?.masksToBounds = true
+            blur.addSubview(host)
+            panel.contentView = blur
+        }
+        let screenRect = anchorWindow.convertToScreen(anchor.convert(rect, to: nil))
+        let bounds = (anchorWindow.screen ?? NSScreen.main)?.visibleFrame ?? screenRect
+        let x = min(max(bounds.minX + 8, screenRect.maxX - size.width), bounds.maxX - size.width - 8)
+        let y = max(bounds.minY + 8, screenRect.minY - size.height - 10)
+        panel.setFrameOrigin(NSPoint(x: x, y: y))
+        self.panel = panel
+        panel.makeKeyAndOrderFront(nil)
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.performClose(nil)
+        }
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
+            guard let self else { return event }
+            if event.type == .keyDown && event.keyCode == 53 {
+                self.performClose(nil)
+                return nil
+            }
+            if event.type != .keyDown, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) {
+                // The status button toggles the panel itself; menu windows must
+                // remain usable even when their rows extend outside the panel.
+                if screenRect.contains(NSEvent.mouseLocation) { return event }
+                if let window = event.window, window !== panel,
+                   window.level.rawValue >= NSWindow.Level.popUpMenu.rawValue { return event }
+                self.performClose(nil)
+            }
+            return event
+        }
+    }
+
+    func performClose(_ sender: Any?) {
+        panel?.orderOut(nil)
+        panel = nil
+        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+        if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
+        localMonitor = nil
+        globalMonitor = nil
+    }
+}
+
+final class BatteryMenuPanel: NSPanel {
+    var closeMenu: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { closeMenu?() }
+}
+
+final class WidgetSnapshotServer {
+    static let shared = WidgetSnapshotServer()
+    private var listener: NWListener?
+    private let queue = DispatchQueue(label: "AirBattery.widget-snapshot")
+
+    func start() {
+        guard listener == nil else { return }
+        do {
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: 48297)
+            let listener = try NWListener(using: parameters)
+            listener.newConnectionHandler = { [weak self] connection in
+                guard let self else { return }
+                connection.start(queue: self.queue)
+                self.receive(connection, buffer: Data())
+                self.queue.asyncAfter(deadline: .now() + 3) { connection.cancel() }
+            }
+            listener.stateUpdateHandler = { [weak self] state in
+                if case .failed(let error) = state {
+                    NSLog("Widget snapshot listener failed: %@", error.localizedDescription)
+                    self?.listener?.cancel()
+                    self?.listener = nil
+                }
+            }
+            self.listener = listener
+            listener.start(queue: queue)
+        } catch { NSLog("Widget snapshot listener: %@", error.localizedDescription) }
+    }
+
+    private func receive(_ connection: NWConnection, buffer: Data) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, complete, error in
+            guard let self, error == nil else { connection.cancel(); return }
+            var buffer = buffer
+            if let data { buffer.append(data) }
+            guard buffer.count <= 8192 else { connection.cancel(); return }
+            if buffer.range(of: Data("\r\n\r\n".utf8)) == nil {
+                if !complete { self.receive(connection, buffer: buffer) } else { connection.cancel() }
+                return
+            }
+            let request = String(decoding: buffer, as: UTF8.self)
+            guard request.hasPrefix("GET /v1/devices HTTP/1.") else {
+                connection.send(content: Data("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8), completion: .contentProcessed { _ in connection.cancel() })
+                return
+            }
+            var devices = AirBatteryModel.widgetSnapshot()
+            for file in getFiles(withExtension: "json", in: ncFolder) {
+                devices += AirBatteryModel.ncGetAll(url: file)
+            }
+            let body = (try? JSONEncoder().encode(devices)) ?? Data("[]".utf8)
+            var response = Data("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(body.count)\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".utf8)
+            response.append(body)
+            connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
+        }
+    }
 }

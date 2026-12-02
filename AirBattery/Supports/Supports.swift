@@ -584,6 +584,8 @@ func getDeviceIcon(_ d: Device) -> String {
     case "MobilePhone":
         return "iphone.gen1"
     case "iPhone":
+        // ProductType observed on the paired Duo; independent of its user name.
+        if d.deviceModel == "iPhone19,4" || d.deviceModel == "iPhone Duo" { return "iphone.duo" }
         if let model = d.deviceModel, let m = model.components(separatedBy: ",").first, let id = m.components(separatedBy: "e").last {
             if (Int(id) ?? 0 < 10) || ["iPhone12,8", "iPhone14,6"].contains(model) { return "iphone.gen1" }
             if (Int(id) ?? 0 < 14) { return "iphone.gen2" }

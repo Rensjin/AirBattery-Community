@@ -7,6 +7,8 @@
 import SwiftUI
 import Foundation
 import IOBluetooth
+import IOKit.ps
+import Darwin
 
 class SPBluetoothDataModel {
     static var shared: SPBluetoothDataModel = SPBluetoothDataModel()
@@ -43,6 +45,7 @@ class MagicBattery {
             if self.readBTDevice {
                 self.getIOBTBattery()
                 self.getOtherBTBattery()
+                self.getSystemAccessoryBattery()
                 self.getMagicBattery()
                 self.getOldMagicKeyboard()
                 self.getOldMagicTrackpad()
@@ -328,6 +331,36 @@ class MagicBattery {
         }
     }
     
+    // Accessory power sources are separate from the public internal/UPS list.
+    // Resolve the optional system API at runtime and keep legacy scans as fallback.
+    func getSystemAccessoryBattery() {
+        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_LAZY) else { return }
+        defer { dlclose(handle) }
+        typealias CopySources = @convention(c) (Int32) -> Unmanaged<CFTypeRef>?
+        guard let symbol = dlsym(handle, "IOPSCopyPowerSourcesByType") else { return }
+        let copy = unsafeBitCast(symbol, to: CopySources.self)
+        guard let snapshot = copy(4)?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] else { return }
+        for source in sources {
+            guard let info = IOPSGetPowerSourceDescription(snapshot, source)?.takeUnretainedValue() as? [String: Any],
+                  let name = info["Name"] as? String, !name.isEmpty,
+                  let category = info["Accessory Category"] as? String,
+                  ["Mouse", "Keyboard", "Trackpad", "Gamepad"].contains(category),
+                  let current = info["Current Capacity"] as? NSNumber,
+                  let maximum = info["Max Capacity"] as? NSNumber,
+                  maximum.doubleValue > 0, current.doubleValue >= 0,
+                  current.doubleValue <= maximum.doubleValue else { continue }
+            if let present = info["Is Present"] as? NSNumber, !present.boolValue { continue }
+            let type = bleBattery.getType(name)
+            let identifier = (info["Accessory Identifier"] as? String) ?? "system-accessory:\(name)"
+            AirBatteryModel.updateDevice(Device(deviceID: identifier,
+                deviceType: type == "general_bt" ? category : type,
+                deviceName: name, batteryLevel: Int((100 * current.doubleValue / maximum.doubleValue).rounded()),
+                isCharging: (info["Is Charging"] as? NSNumber)?.boolValue == true ? 1 : 0,
+                parentName: deviceName, lastUpdate: Date().timeIntervalSince1970))
+        }
+    }
+
     func getIOBTBattery() {
         if let devices = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] {
             for device in devices {

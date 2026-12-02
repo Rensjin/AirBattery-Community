@@ -54,26 +54,27 @@ struct Device: Hashable, Codable {
 }
 
 class AirBatteryModel {
-    static var lock = false
-    static var Devices: [Device] = []
+    private static let deviceLock = NSLock()
+    private static var Devices: [Device] = []
     static let machineType = ud.string(forKey: "machineType") ?? "Mac"
     static let key = "com.lihaoyun6.AirBattery.widget"
     
     static func updateDevice(_ device: Device) {
         //let blockedItems = (ud.object(forKey: "blockedDevices") as? [String]) ?? [String]()
         //if blockedItems.contains(device.deviceName) { return }
-        if lock { return }
-        lock = true
+        deviceLock.lock()
+        defer { deviceLock.unlock() }
         //self.Devices.removeAll(where: {blockedItems.contains($0.deviceName)})
         if let index = self.Devices.firstIndex(where: { $0.deviceName == device.deviceName }) {
             self.Devices[index] = device
         } else {
             self.Devices.append(device)
         }
-        lock = false
     }
     
     static func hideDevice(_ name: String) {
+        deviceLock.lock()
+        defer { deviceLock.unlock() }
         for index in Devices.indices {
             if Devices[index].deviceName == name {
                 Devices[index].isHidden = true
@@ -82,6 +83,8 @@ class AirBatteryModel {
     }
     
     static func unhideDevice(_ name: String) {
+        deviceLock.lock()
+        defer { deviceLock.unlock() }
         for index in Devices.indices {
             if Devices[index].deviceName == name {
                 Devices[index].isHidden = false
@@ -96,6 +99,8 @@ class AirBatteryModel {
     }
     
     static func getAll(reverse: Bool = false, noFilter: Bool = false) -> [Device] {
+        deviceLock.lock()
+        defer { deviceLock.unlock() }
         let thisMac = ud.string(forKey: "deviceName")
         let disappearTime = (ud.object(forKey: "disappearTime") ?? 20) as! Int
         let blackList = (ud.object(forKey: "blackList") ?? []) as! [String]
@@ -150,16 +155,19 @@ class AirBatteryModel {
         return url
     }
     
+    static func widgetSnapshot() -> [Device] {
+        let reverse = ud.bool(forKey: "revListOnWidget")
+        var devices = getAll(reverse: reverse)
+        let battery = InternalBattery.status
+        if battery.hasBattery { devices.insert(ib2ab(battery), at: 0) }
+        return devices
+    }
+
     static func writeData(){
-        //let showMac = ud.object(forKey: "showMacOnWidget") as? Bool ?? true
-        let revList = ud.object(forKey: "revListOnWidget") as? Bool ?? false
-        
-        var devices = getAll(reverse: revList)
-        let ibStatus = InternalBattery.status
-        if ibStatus.hasBattery { devices.insert(ib2ab(ibStatus), at: 0) }
+        let devices = widgetSnapshot()
         do {
             let jsonData = try JSONEncoder().encode(devices)
-            try jsonData.write(to: getJsonURL())
+            try jsonData.write(to: getJsonURL(), options: .atomic)
         } catch {
             print("Write JSON error：\(error)")
         }

@@ -283,6 +283,184 @@ struct popover: View {
     var fromDock: Bool = false
     var allDevice: [Device]
 
+    var body: some View {
+        if fromDock {
+            LegacyBatteryPopover(fromDock: true, allDevice: allDevice)
+        } else {
+            DeviceMenuPanel(initialDevices: allDevice)
+        }
+    }
+}
+
+struct DeviceMenuPanel: View {
+    let initialDevices: [Device]
+    @State private var devices: [Device] = []
+    @AppStorage("nearCast") private var nearCast = false
+
+    private func reload() {
+        var list = AirBatteryModel.getAll()
+        if InternalBattery.status.hasBattery { list.insert(ib2ab(InternalBattery.status), at: 0) }
+        if nearCast {
+            for file in getFiles(withExtension: "json", in: ncFolder) {
+                list += AirBatteryModel.ncGetAll(url: file)
+            }
+        }
+        devices = list
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "battery.100").foregroundColor(.secondary)
+                Text("设备电量").font(.system(size: 13, weight: .semibold))
+                Text("\(devices.count)").font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button {
+                    IDeviceBattery.shared.scanDevices()
+                    MagicBattery.shared.scanDevices()
+                    if nearCast { netcastService.refeshAll() }
+                    reload()
+                    WidgetCenter.shared.reloadAllTimelines()
+                } label: { Image(systemName: "arrow.clockwise") }
+                .help("刷新设备电量")
+                Button { menuPopover.performClose(nil); openSettingPanel() }
+                    label: { Image(systemName: "gearshape") }
+                    .help("设置")
+            }
+            .buttonStyle(.plain)
+            .foregroundColor(.primary)
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            Divider().opacity(0.4)
+            if devices.isEmpty {
+                Text("暂无设备电量").foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity).padding(.vertical, 32)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ForEach(Array(devices.enumerated()), id: \.offset) { index, device in
+                            DeviceMenuRow(device: device)
+                            if index < devices.count - 1 {
+                                Divider().padding(.leading, 60).opacity(0.35)
+                            }
+                        }
+                    }
+                }
+                .frame(height: min(CGFloat(devices.count) * 58, 464))
+            }
+            Divider().opacity(0.4)
+            HStack {
+                Text("AirBattery").font(.system(size: 10, weight: .medium)).foregroundColor(.secondary)
+                Spacer()
+                Button("关于") { menuPopover.performClose(nil); openAboutPanel() }
+                Button("退出") { NSApp.terminate(nil) }
+            }
+            .font(.system(size: 11)).buttonStyle(.plain)
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+        }
+        .frame(width: 360)
+        .background(Color.clear)
+        .preferredColorScheme(.dark)
+        .onAppear { devices = initialDevices; reload() }
+        .onReceive(mainTimer) { _ in if menuPopover.isShown { reload() } }
+    }
+}
+
+struct DeviceMenuRow: View {
+    let device: Device
+    @State private var hovered = false
+
+    private var status: String {
+        let age = max(0, Int((Date().timeIntervalSince1970 - device.lastUpdate) / 60))
+        if age > 10 { return "\(age) 分钟前更新" }
+        if device.isCharged { return "已充满" }
+        if device.isCharging != 0 { return "正在充电" }
+        if device.acPowered { return "电源已连接" }
+        return "电池供电"
+    }
+
+    private func togglePin() {
+        var list = ud.stringArray(forKey: "pinnedList") ?? []
+        if list.contains(device.deviceName) { list.removeAll { $0 == device.deviceName } }
+        else { list.append(device.deviceName) }
+        ud.set(list, forKey: "pinnedList")
+        refeshPinnedBar()
+    }
+
+    private func showAlert() {
+        let alerts = ud.get(objectType: [btAlert].self, forKey: "alertList") ?? []
+        let alert = alerts.first(where: { $0.name == device.deviceName }) ??
+            btAlert(name: device.deviceName, full: 80, fullOn: true, fullSound: true,
+                    low: 20, lowOn: true, lowSound: true)
+        let controller = AlertWindowController()
+        controller.showAlert(with: alert, iconName: getDeviceIcon(device), onConfirm: { newAlert in
+            var list = ud.get(objectType: [btAlert].self, forKey: "alertList") ?? []
+            list.removeAll { $0.name == device.deviceName }
+            list.append(newAlert)
+            ud.set(object: list, forKey: "alertList")
+        }, onCancel: {})
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button((ud.stringArray(forKey: "pinnedList") ?? []).contains(device.deviceName) ? "取消固定到菜单栏" : "固定到菜单栏", action: togglePin)
+        Button("电量提醒…", action: showAlert)
+        Button("复制设备名称") { copyToClipboard(device.deviceName) }
+        if device.deviceID != "@MacInternalBattery" {
+            Divider()
+            Button("隐藏设备") {
+                var list = ud.stringArray(forKey: "blackList") ?? []
+                if !list.contains(device.deviceName) { list.append(device.deviceName) }
+                ud.set(list, forKey: "blackList")
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(getDeviceIcon(device)).resizable().scaledToFit()
+                .frame(width: 23, height: 23)
+                .frame(width: 32, height: 32)
+                .background(Color.primary.opacity(0.045))
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(device.deviceName).font(.system(size: 12, weight: .medium))
+                    .lineLimit(1).truncationMode(.middle)
+                Text(status).font(.system(size: 10)).foregroundColor(.secondary)
+            }
+            Spacer(minLength: 4)
+            if device.hasBattery {
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text("\(device.batteryLevel)%")
+                        .font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.primary.opacity(0.1))
+                            Capsule().fill(Color(getPowerColor(device)))
+                                .frame(width: geometry.size.width * CGFloat(min(100, max(0, device.batteryLevel))) / 100)
+                        }
+                    }.frame(width: 36, height: 3)
+                }.frame(width: 42)
+            }
+            Menu { actions } label: { Image(systemName: "ellipsis").frame(width: 16, height: 22) }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .opacity(hovered ? 1 : 0)
+                .help("设备操作")
+        }
+        .padding(.horizontal, 16).frame(height: 57)
+        .background(hovered ? Color.primary.opacity(0.035) : Color.clear)
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        .contextMenu { actions }
+        .help(device.deviceName + " · " + status)
+    }
+}
+
+struct LegacyBatteryPopover: View {
+    var fromDock: Bool = false
+    var allDevice: [Device]
+
     @AppStorage("nearCast") var nearCast = false
     
     @State private var allDevices = [Device]()

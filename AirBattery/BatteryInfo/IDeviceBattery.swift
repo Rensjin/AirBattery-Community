@@ -78,18 +78,22 @@ class IDeviceBattery {
                let model = i.filter({ $0.contains("ProductType") }).first?.components(separatedBy: ": ").last,
                let type = i.filter({ $0.contains("DeviceClass") }).first?.components(separatedBy: ": ").last {
                 if let batteryInfo = process(path: "\(Bundle.main.resourcePath!)/libimobiledevice/bin/ideviceinfo", arguments: [connectType, "-u", id, "-q", "com.apple.mobile.battery"]) {
-                    let b = batteryInfo.components(separatedBy: .newlines)
-                    if let level = b.filter({ $0.contains("BatteryCurrentCapacity") }).first?.components(separatedBy: ": ").last,
-                       let charging = b.filter({ $0.contains("BatteryIsCharging") }).first!.components(separatedBy: ": ").last {
-                        AirBatteryModel.updateDevice(Device(deviceID: id, deviceType: type, deviceName: deviceName, deviceModel: model, batteryLevel: Int(level)!, isCharging: Bool(charging)! ? 1 : 0, lastUpdate: lastUpdate))
+                    let b = batteryInfo.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+                    if let levelText = b.first(where: { $0.hasPrefix("BatteryCurrentCapacity:") })?.components(separatedBy: ": ").last,
+                       let level = Int(levelText), (0...100).contains(level),
+                       let chargingText = b.first(where: { $0.hasPrefix("BatteryIsCharging:") })?.components(separatedBy: ": ").last,
+                       let charging = Bool(chargingText) {
+                        AirBatteryModel.updateDevice(Device(deviceID: id, deviceType: type, deviceName: deviceName, deviceModel: model, batteryLevel: level, isCharging: charging ? 1 : 0, lastUpdate: lastUpdate))
                         if let watchInfo = process(path: "\(Bundle.main.resourcePath!)/libimobiledevice/bin/comptest", arguments: [id]) {
-                            let w = watchInfo.components(separatedBy: .newlines)
+                            let w = watchInfo.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
                             if let watchID = w.filter({ $0.contains("Checking watch") }).first?.components(separatedBy: " ").last,
                                let watchName = w.filter({ $0.contains("DeviceName") }).first?.components(separatedBy: ": ").last,
                                let watchModel = w.filter({ $0.contains("ProductType") }).first?.components(separatedBy: ": ").last,
-                               let watchLevel = w.filter({ $0.contains("BatteryCurrentCapacity") }).first?.components(separatedBy: ": ").last,
-                               let watchCharging = w.filter({ $0.contains("BatteryIsCharging") }).first?.components(separatedBy: ": ").last {
-                                AirBatteryModel.updateDevice(Device(deviceID: watchID, deviceType: "Watch", deviceName: watchName, deviceModel: watchModel, batteryLevel: Int(watchLevel)!, isCharging: Bool(watchCharging)! ? 1 : 0, parentName: deviceName, lastUpdate: lastUpdate))
+                               let watchLevelText = w.first(where: { $0.hasPrefix("BatteryCurrentCapacity:") })?.components(separatedBy: ": ").last,
+                               let watchLevel = Int(watchLevelText), (0...100).contains(watchLevel),
+                               let watchChargingText = w.first(where: { $0.hasPrefix("BatteryIsCharging:") })?.components(separatedBy: ": ").last,
+                               let watchCharging = Bool(watchChargingText) {
+                                AirBatteryModel.updateDevice(Device(deviceID: watchID, deviceType: "Watch", deviceName: watchName, deviceModel: watchModel, batteryLevel: watchLevel, isCharging: watchCharging ? 1 : 0, parentName: deviceName, lastUpdate: lastUpdate))
                             }
                         }
                     }
