@@ -15,6 +15,14 @@
 
 截图摄于本机 1.7.9 修改版，包含透出的真实桌面背景，个人名字已模糊。菜单与小组件采用系统玻璃效果，外观会随桌面和系统状态变化。
 
+### 添加小组件
+
+<p align="center">
+  <img src="./img/screenshots/widget-gallery.png" width="840" alt="macOS 小组件图库中的 AirBattery 小号、中号和大号预览">
+</p>
+
+在 macOS 小组件图库中搜索 AirBattery，选择需要的尺寸。
+
 ## 我们改了什么
 
 | 改进 | 使用时的变化 |

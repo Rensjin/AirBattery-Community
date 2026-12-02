@@ -15,6 +15,14 @@
 
 Screen-region captures of the installed 1.7.9 build include the real desktop behind the glass. Personal names are blurred. System glass appearance varies with the desktop and system state.
 
+### Add a widget
+
+<p align="center">
+  <img src="./img/screenshots/widget-gallery.png" width="840" alt="AirBattery in the macOS widget gallery, showing small, medium, and large previews">
+</p>
+
+Search for AirBattery in the macOS widget gallery and choose a size.
+
 ## What changed
 
 | Improvement | What you see |
