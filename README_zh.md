@@ -74,7 +74,7 @@ Payments go to the community maintainer, not the original author. Support is opt
 
 <table>
 <tr><th>微信支付 / WeChat Pay</th><th>支付宝 / Alipay</th></tr>
-<tr><td><img src="./img/support/wechat.png" width="200" alt="微信收款码 / WeChat Pay"></td><td><img src="./img/support/alipay.png" width="200" alt="支付宝收款码 / Alipay"></td></tr>
+<tr><td><img src="./img/support/wechat-support.png" width="200" alt="微信收款码 / WeChat Pay"></td><td><img src="./img/support/alipay-support.png" width="200" alt="支付宝收款码 / Alipay"></td></tr>
 </table>
 
 ## 来源与开发说明
