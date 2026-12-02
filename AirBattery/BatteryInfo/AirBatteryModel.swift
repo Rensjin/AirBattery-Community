@@ -34,6 +34,29 @@ struct Device: Hashable, Codable {
     var lastUpdate: Double
     var realUpdate: Double = 0.0
     
+    struct Identity: Hashable {
+        let identifier: String
+        let role: String
+    }
+
+    var identity: Identity { Self.identity(for: deviceID, type: deviceType, fallback: "\(parentName):\(deviceName)") }
+
+    static func identity(for deviceID: String, type deviceType: String, fallback: String = "") -> Identity {
+        var identifier = deviceID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let address = identifier.replacingOccurrences(of: ":", with: "").replacingOccurrences(of: "-", with: "")
+        if address.count == 12 && address.allSatisfy({ $0.isHexDigit }) {
+            identifier = address
+        }
+        // A case and each earbud can share one hardware ID.
+        let role = deviceType.hasPrefix("ap_") ? deviceType : ""
+        for (kind, suffix) in [("ap_pod_all", "_all"), ("ap_pod_left", "_left"), ("ap_pod_right", "_right")]
+            where role == kind && identifier.hasSuffix(suffix) {
+            identifier.removeLast(suffix.count)
+        }
+        if identifier.isEmpty { identifier = "unidentified:\(deviceType):\(fallback)" }
+        return Identity(identifier: identifier, role: role)
+    }
+
     public func hash(into hasher: inout Hasher) {
         hasher.combine(hasBattery)
         hasher.combine(deviceID)
@@ -60,18 +83,27 @@ class AirBatteryModel {
     static let key = "com.lihaoyun6.AirBattery.widget"
     
     static func updateDevice(_ device: Device) {
-        //let blockedItems = (ud.object(forKey: "blockedDevices") as? [String]) ?? [String]()
-        //if blockedItems.contains(device.deviceName) { return }
         deviceLock.lock()
         defer { deviceLock.unlock() }
-        //self.Devices.removeAll(where: {blockedItems.contains($0.deviceName)})
-        if let index = self.Devices.firstIndex(where: { $0.deviceName == device.deviceName }) {
-            self.Devices[index] = device
+        if let index = Devices.firstIndex(where: { $0.identity == device.identity }) {
+            let previous = Devices[index]
+            // A stale placeholder can explicitly hide an earbud.
+            guard device.lastUpdate >= previous.lastUpdate || device.lastUpdate == 0 else { return }
+            Devices[index] = device
         } else {
-            self.Devices.append(device)
+            Devices.append(device)
         }
     }
     
+    static func hideDevice(id: String, type: String) {
+        let identity = Device.identity(for: id, type: type)
+        deviceLock.lock()
+        defer { deviceLock.unlock() }
+        if let index = Devices.firstIndex(where: { $0.identity == identity }) {
+            Devices[index].isHidden = true
+        }
+    }
+
     static func hideDevice(_ name: String) {
         deviceLock.lock()
         defer { deviceLock.unlock() }
@@ -130,9 +162,9 @@ class AirBatteryModel {
         return nil
     }
     
-    static func getByID(_ id: String) -> Device? {
-        for d in getAll(noFilter: true) { if d.deviceID == id { return d } }
-        return nil
+    static func getByID(_ id: String, type: String = "") -> Device? {
+        let identity = Device.identity(for: id, type: type)
+        return getAll(noFilter: true).first { $0.identity == identity }
     }
     
     static func singleDeviceName() -> String {

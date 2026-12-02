@@ -243,15 +243,14 @@ class MagicBattery {
                 for device in device_connected{
                     let d = device as! [String: Any]
                     if let n = d.keys.first, let info = d[n] as? [String: Any] {
+                        let id = info["device_address"] as? String ?? n
                         var productID = "200e"
                         var mainDevice: Device?
                         var subDevices: [Device] = []
                         if let level = info["device_batteryLevelCase"] as? String {
-                            var id = n
-                            if let mac = info["device_address"] as? String { id = mac }
                             if let pid = info["device_productID"] as? String { productID = pid.replacingOccurrences(of: "0x", with: "") }
                             if let level = Int(level.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "%", with: "")) {
-                                if var apCase = AirBatteryModel.getByName(n + " (Case)".local) {
+                                if var apCase = AirBatteryModel.getByID(id, type: "ap_case") {
                                     apCase.batteryLevel = level
                                     apCase.lastUpdate = now
                                     mainDevice = apCase
@@ -261,11 +260,9 @@ class MagicBattery {
                             }
                         }
                         if let level = info["device_batteryLevelLeft"] as? String {
-                            var id = n
-                            if let mac = info["device_address"] as? String { id = mac }
                             if let pid = info["device_productID"] as? String { productID = pid.replacingOccurrences(of: "0x", with: "") }
                             if let level = Int(level.replacingOccurrences(of: "%", with: "")) {
-                                if var apLeft = AirBatteryModel.getByName(n + " 🄻") {
+                                if var apLeft = AirBatteryModel.getByID(id, type: "ap_pod_left") {
                                     apLeft.batteryLevel = level
                                     apLeft.lastUpdate = now
                                     subDevices.append(apLeft)
@@ -276,11 +273,9 @@ class MagicBattery {
                             mainDevice?.deviceModel = getHeadphoneModel(productID)
                         }
                         if let level = info["device_batteryLevelRight"] as? String {
-                            var id = n
-                            if let mac = info["device_address"] as? String { id = mac }
                             if let pid = info["device_productID"] as? String { productID = pid.replacingOccurrences(of: "0x", with: "") }
                             if let level = Int(level.replacingOccurrences(of: "%", with: "")) {
-                                if var apRight = AirBatteryModel.getByName(n + " 🅁") {
+                                if var apRight = AirBatteryModel.getByID(id, type: "ap_pod_right") {
                                     apRight.batteryLevel = level
                                     apRight.lastUpdate = now
                                     subDevices.append(apRight)
@@ -291,16 +286,19 @@ class MagicBattery {
                             mainDevice?.deviceModel = getHeadphoneModel(productID)
                         }
                         if let apCase = mainDevice { AirBatteryModel.updateDevice(apCase) }
-                        if subDevices.count != 0 {
-                            if subDevices.count == 2 {
-                                if abs(Int(subDevices[0].batteryLevel) - Int(subDevices[1].batteryLevel)) < 3 {
-                                    AirBatteryModel.hideDevice(n + " 🄻")
-                                    AirBatteryModel.hideDevice(n + " 🅁")
-                                    AirBatteryModel.updateDevice(Device(deviceID: n + "_All", deviceType: "ap_pod_all", deviceName: n + " 🄻🅁", deviceModel: getHeadphoneModel(productID), batteryLevel: Int(min(subDevices[0].batteryLevel, subDevices[1].batteryLevel)), isCharging: 0, parentName: n + " (Case)".local, lastUpdate: now))
-                                }
-                            } else {
-                                AirBatteryModel.hideDevice(n + " 🄻🅁")
-                                for pod in subDevices { AirBatteryModel.updateDevice(pod) }
+                        if subDevices.count == 2,
+                           abs(subDevices[0].batteryLevel - subDevices[1].batteryLevel) < 3 {
+                            AirBatteryModel.hideDevice(id: id, type: "ap_pod_left")
+                            AirBatteryModel.hideDevice(id: id, type: "ap_pod_right")
+                            AirBatteryModel.updateDevice(Device(deviceID: id + "_All", deviceType: "ap_pod_all",
+                                deviceName: n + " 🄻🅁", deviceModel: getHeadphoneModel(productID),
+                                batteryLevel: min(subDevices[0].batteryLevel, subDevices[1].batteryLevel),
+                                isCharging: 0, parentName: n + " (Case)".local, lastUpdate: now))
+                        } else if !subDevices.isEmpty {
+                            AirBatteryModel.hideDevice(id: id, type: "ap_pod_all")
+                            for var pod in subDevices {
+                                pod.isHidden = false
+                                AirBatteryModel.updateDevice(pod)
                             }
                         }
                     }

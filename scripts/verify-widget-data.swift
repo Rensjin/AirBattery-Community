@@ -14,6 +14,23 @@ struct DataSmoke {
         precondition(merged.count == 4, "Lost an AirPods side or remote Mac battery")
         precondition(merged.first?.batteryLevel == 70, "Did not prefer the newer reading")
         print("Regression checks passed: AirPods sides, multiple Macs, newest reading")
+        let now = Date().timeIntervalSince1970
+        let first = Device(deviceID: "01:23:45:67:89:AB", deviceType: "Mouse",
+            deviceName: "Identity test mouse", batteryLevel: 30, isCharging: 0, lastUpdate: now)
+        var second = first
+        second.deviceID = "02:23:45:67:89:AB"
+        AirBatteryModel.updateDevice(first)
+        AirBatteryModel.updateDevice(second)
+        precondition(AirBatteryModel.getAll().filter { $0.deviceName == first.deviceName }.count == 2)
+        var renamed = first
+        renamed.deviceID = "01-23-45-67-89-ab"
+        renamed.deviceName = "Renamed identity test mouse"
+        renamed.lastUpdate += 1
+        AirBatteryModel.updateDevice(renamed)
+        AirBatteryModel.updateDevice(first)
+        precondition(AirBatteryModel.getByID(first.deviceID)?.deviceName == renamed.deviceName)
+        precondition(AirBatteryModel.getAll().filter { $0.deviceName == first.deviceName }.count == 1)
+        print("Device identity regressions passed: same names, renamed devices, transport formatting and stale updates")
         let watchOutput = """
         Checking watch watch-incomplete
         DeviceName: Incomplete Watch

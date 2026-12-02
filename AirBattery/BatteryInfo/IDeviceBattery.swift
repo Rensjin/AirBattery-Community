@@ -19,6 +19,9 @@ class IDeviceBattery {
     private let scanQueue = DispatchQueue(label: "AirBattery.companion-scan", qos: .utility)
     private let scanLock = NSLock()
     private var scanPending = false
+    private var forcePending = false
+    private var refreshCallbacks: [() -> Void] = []
+    private var lastEnumeration: TimeInterval = -.infinity
     private var lastWatchAttempt: [String: TimeInterval] = [:]
     private var watchSucceeded: [String: Bool] = [:]
     private var watchCache: [String: Device] = [:]
@@ -40,21 +43,44 @@ class IDeviceBattery {
 
     func startScan() { scanDevices() }
     func scanDevices() { enqueueScan(force: false) }
-    func refreshDevices() { enqueueScan(force: true) }
+    func refreshDevices(completion: @escaping () -> Void) {
+        enqueueScan(force: true, completion: completion)
+    }
 
-    private func enqueueScan(force: Bool) {
-        guard readIDevice else { return }
+    func connectionChanged() { enqueueScan(force: true) }
+
+    private func enqueueScan(force: Bool, completion: (() -> Void)? = nil) {
+        guard readIDevice else { completion?(); return }
         scanLock.lock()
+        if let completion { refreshCallbacks.append(completion) }
+        forcePending = forcePending || force
         guard !scanPending else { scanLock.unlock(); return }
         scanPending = true
         scanLock.unlock()
+
         scanQueue.async {
-            defer {
+            while true {
                 self.scanLock.lock()
-                self.scanPending = false
+                let forceScan = self.forcePending
+                self.forcePending = false
+                let callbacks = self.refreshCallbacks
+                self.refreshCallbacks.removeAll()
+                self.scanLock.unlock()
+                let now = ProcessInfo.processInfo.systemUptime
+                if forceScan || !callbacks.isEmpty || now - self.lastEnumeration >= 20 {
+                    self.lastEnumeration = now
+                    self.getIDeviceBattery(force: forceScan || !callbacks.isEmpty)
+                }
+                DispatchQueue.main.async { callbacks.forEach { $0() } }
+
+                self.scanLock.lock()
+                if self.refreshCallbacks.isEmpty && !self.forcePending {
+                    self.scanPending = false
+                    self.scanLock.unlock()
+                    return
+                }
                 self.scanLock.unlock()
             }
-            self.getIDeviceBattery(force: force)
         }
     }
 

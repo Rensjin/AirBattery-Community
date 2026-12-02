@@ -227,7 +227,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
         }
         
         startTime = Date()
-        nc.addObserver(self, selector: #selector(onDisplayWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(onDisplayWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
         // IOBluetooth may wait for CoreBluetooth initialization. Keep the main
         // run loop available so startup and widget synchronization can proceed.
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -327,6 +327,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotifi
     }
     
     @objc func onDisplayWake() {
+        IDeviceBattery.shared.connectionChanged()
         if readBTHID {
             DispatchQueue.global().asyncAfter(deadline: .now() + 10) {
                 LogReader.shared.run(.wake)

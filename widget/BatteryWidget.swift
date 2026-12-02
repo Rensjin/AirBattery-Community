@@ -301,7 +301,7 @@ struct BatteryWidgetView: View {
 
 @available(macOS 14, *)
 struct batteryWidget: Widget {
-#if AIRBATTERY_PRIVATE_BACKGROUND
+#if AIRBATTERY_TRANSPARENT_WIDGET_KIND
     let kind = "widget.battery.blur-experiment"
 #else
     let kind = "widget.battery"

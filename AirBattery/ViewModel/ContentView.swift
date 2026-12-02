@@ -295,6 +295,7 @@ struct popover: View {
 struct DeviceMenuPanel: View {
     let initialDevices: [Device]
     @State private var devices: [Device] = []
+    @State private var refreshing = false
     @AppStorage("nearCast") private var nearCast = false
 
     private func reload() {
@@ -317,12 +318,23 @@ struct DeviceMenuPanel: View {
                     .foregroundColor(.secondary)
                 Spacer()
                 Button {
-                    IDeviceBattery.shared.refreshDevices()
-                    MagicBattery.shared.scanDevices()
-                    if nearCast { netcastService.refeshAll() }
-                    reload()
-                    WidgetCenter.shared.reloadAllTimelines()
-                } label: { Image(systemName: "arrow.clockwise") }
+                    refreshing = true
+                    IDeviceBattery.shared.refreshDevices {
+                        DispatchQueue.global(qos: .utility).async {
+                            MagicBattery.shared.scanDevices()
+                            DispatchQueue.main.async {
+                                if nearCast { netcastService.refeshAll() }
+                                reload()
+                                refreshing = false
+                                WidgetCenter.shared.reloadAllTimelines()
+                            }
+                        }
+                    }
+                } label: {
+                    if refreshing { ProgressView().controlSize(.small).frame(width: 16, height: 16) }
+                    else { Image(systemName: "arrow.clockwise") }
+                }
+                .disabled(refreshing)
                 .help("刷新设备电量")
                 Button { menuPopover.performClose(nil); openSettingPanel() }
                     label: { Image(systemName: "gearshape") }

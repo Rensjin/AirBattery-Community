@@ -6,7 +6,16 @@ if [[ "$(uname -m)" != arm64 ]]; then
     echo 'This isolated experiment is currently validated only on Apple Silicon.' >&2
     exit 1
 fi
-mkdir -p build/experimental-widgetkit/WidgetKit.swiftmodule
+version="${AIRBATTERY_VERSION:-1.7.10}"
+build_number="${AIRBATTERY_BUILD_NUMBER:-1793}"
+mode="${AIRBATTERY_WIDGET_MODE:-blur}"
+conditions="AIRBATTERY_LOCAL_BUILD AIRBATTERY_TRANSPARENT_WIDGET_KIND"
+extra_args=("SWIFT_INCLUDE_PATHS=")
+mkdir -p build
+if [[ "$mode" == blur ]]; then
+    conditions+=" AIRBATTERY_PRIVATE_BACKGROUND"
+    extra_args=("SWIFT_INCLUDE_PATHS=$PWD/build/experimental-widgetkit")
+    mkdir -p build/experimental-widgetkit/WidgetKit.swiftmodule
 sdk_path="$(xcrun --show-sdk-path)"
 python3 - "$sdk_path" <<'PY'
 from pathlib import Path
@@ -38,21 +47,25 @@ xcrun swift-frontend -compile-module-from-interface \
     -module-name WidgetKit -target arm64-apple-macos27.2 -sdk "$sdk_path" \
     -module-cache-path "$PWD/build/experimental-widgetkit/cache"
 
+elif [[ "$mode" != standard ]]; then
+    echo "Unknown widget mode: $mode" >&2; exit 1
+fi
+
 xcodebuild -project AirBattery.xcodeproj -scheme AirBattery -configuration Release \
     -destination 'platform=macOS,arch=arm64' \
-    -derivedDataPath "$PWD/build/BlurExperiment.noindex" \
+    -derivedDataPath "$PWD/build/Widget-$mode.noindex" \
     -clonedSourcePackagesDirPath "$PWD/build/SourcePackages" \
     -onlyUsePackageVersionsFromResolvedFile \
     ARCHS=arm64 MACOSX_DEPLOYMENT_TARGET=27.2 \
-    CURRENT_PROJECT_VERSION=1792 MARKETING_VERSION=1.7.9 \
-    SWIFT_INCLUDE_PATHS="$PWD/build/experimental-widgetkit" \
-    SWIFT_ACTIVE_COMPILATION_CONDITIONS="AIRBATTERY_PRIVATE_BACKGROUND AIRBATTERY_LOCAL_BUILD" \
+    CURRENT_PROJECT_VERSION="$build_number" MARKETING_VERSION="$version" \
+    "${extra_args[@]}" \
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS="$conditions" \
     SWIFT_ENABLE_EXPLICIT_MODULES=NO CLANG_ENABLE_EXPLICIT_MODULES=NO \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
     ENABLE_HARDENED_RUNTIME=NO \
     build 2>&1 | tee build/blur-experiment.log
 
-app="$PWD/build/BlurExperiment.noindex/Build/Products/Release/AirBattery.app"
+app="$PWD/build/Widget-$mode.noindex/Build/Products/Release/AirBattery.app"
 # This macOS 27 build uses SMAppService.mainApp; the legacy login helper is
 # unnecessary and would otherwise appear as a separate searchable application.
 if [[ -d "$app/Contents/Library/LoginItems/AirBatteryHelper.app" ]]; then
@@ -60,8 +73,8 @@ if [[ -d "$app/Contents/Library/LoginItems/AirBatteryHelper.app" ]]; then
     codesign --force --sign - --entitlements AirBattery/AirBattery.entitlements "$app"
 fi
 codesign --verify --deep --strict --verbose=2 "$app"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$PWD/build/AirBattery-1.7.9.zip"
-echo "Experiment: $PWD/build/AirBattery-1.7.9.zip"
+ditto -c -k --sequesterRsrc --keepParent "$app" "$PWD/build/AirBattery-$version-$mode.zip"
+echo "Experiment: $PWD/build/AirBattery-$version-$mode.zip"
 
 # Keep developer products out of the user-facing app search registry.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" >/dev/null 2>&1 || true
